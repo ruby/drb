@@ -107,6 +107,15 @@ class TestDRbSSLContext < Test::Unit::TestCase
     end
   end
 
+  def test_post_connection_check_and_sni_options
+    config = DRb::DRbSSLSocket::SSLConfig.new(
+      :SSLEnablePostConnectionCheck => true,
+      :SSLVerifyHostname => true
+    )
+    assert_equal(true, config[:SSLEnablePostConnectionCheck])
+    assert_equal(true, config[:SSLVerifyHostname])
+  end
+
   def test_basic_ssl_config
     ctx = OpenSSL::SSL::SSLContext.new
     config = DRb::DRbSSLSocket::BasicSSLConfig.new({}, ctx)
