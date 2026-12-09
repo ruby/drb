@@ -18,7 +18,10 @@ module DRb
   # config option.  If the :SSLContext config option is specified, it's
   # used as-is and the other :SSL* config options are ignored.  This is
   # useful to use features that aren't covered by the :SSL* config
-  # options:
+  # options.  If you want to use SSL with post-quantum cryptography (PQC)
+  # support, we recommend the :SSLContext option.  See the OpenSSL module
+  # documentation for how to configure the OpenSSL::SSL::SSLContext object
+  # for PQC.
   #
   #   require 'drb/ssl'
   #   ctx = OpenSSL::SSL::SSLContext.new
@@ -82,6 +85,9 @@ module DRb
     # DRbSSLSocket.open and DRbSSLSocket.open_server
     #
     # See DRb::DRbSSLSocket::SSLConfig.new for more details
+    #
+    # Note that the generated RSA key does not support post-quantum
+    # cryptography (PQC).
     class SSLConfig < BasicSSLConfig
 
       # Default values for a SSLConfig instance.
@@ -209,6 +215,10 @@ module DRb
       # Ensures that :SSLCertificate and :SSLPrivateKey have been provided
       # or that a new certificate is generated with the other parameters
       # provided.
+      #
+      # Note that this method generates a classical RSA key, which does not
+      # support post-quantum cryptography (PQC).  See DRb::DRbSSLSocket for
+      # a PQC-supported alternative.
       def setup_certificate
         if @cert && @pkey
           return
