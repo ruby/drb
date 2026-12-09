@@ -15,16 +15,11 @@ end
 
 config = Hash.new
 config[:verbose] = true
-begin
-  data = open("sample.key"){|io| io.read }
-  config[:SSLPrivateKey] = OpenSSL::PKey::RSA.new(data)
-  data = open("sample.crt"){|io| io.read }
-  config[:SSLCertificate] = OpenSSL::X509::Certificate.new(data)
-rescue
-  $stderr.puts "Switching to use self-signed certificate"
-  config[:SSLCertName] =
-    [ ["C","JP"], ["O","Foo.DRuby.Org"], ["CN", "Sample"] ]
-end
+ctx = OpenSSL::SSL::SSLContext.new
+key = OpenSSL::PKey.read(File.read("sample.key"))
+cert = OpenSSL::X509::Certificate.new(File.read("sample.crt"))
+ctx.add_certificate(cert, key)
+config[:SSLContext] = ctx
 
 DRb.start_service(here, HelloWorld.new, config)
 puts DRb.uri
