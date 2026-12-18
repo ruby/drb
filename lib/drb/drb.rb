@@ -1154,13 +1154,17 @@ module DRb
     end
 
     # Routes method calls to the referenced remote object.
-    ruby2_keywords def method_missing(msg_id, *a, &b)
+    def method_missing(msg_id, *a, **kw, &b)
       if DRb.here?(@uri)
         obj = DRb.to_obj(@ref)
         DRb.current_server.check_insecure_method(obj, msg_id)
-        return obj.__send__(msg_id, *a, &b)
+        return obj.__send__(msg_id, *a, **kw, &b)
       end
 
+      # Keyword arguments travel as the last argument, marked as keywords
+      # for the server's __send__ (Marshal keeps the mark), as they always
+      # have on the wire.
+      a << Hash.ruby2_keywords_hash(kw) unless kw.empty?
       succ, result = self.class.with_friend(@uri) do
         DRbConn.open(@uri) do |conn|
           conn.send_message(self, msg_id, a, b)

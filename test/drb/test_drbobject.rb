@@ -21,6 +21,19 @@ module DRbObjectTest
     assert_equal(obj, DRb.to_obj(proxy.__drbref))
   end
 
+  class Bar
+    def kw(*args, **opt)
+      [args, opt]
+    end
+  end
+
+  def test_DRbObject_here_keyword_and_positional_hash
+    proxy = DRbObject.new(Bar.new)
+    assert_equal([[], {}], proxy.kw)
+    assert_equal([[1], {:a=>1}], proxy.kw(1, a: 1))
+    assert_equal([[{:a=>1}], {}], proxy.kw({:a=>1}))
+  end
+
   def test_DRbObject_id_dereference
     drb_eq(Foo.new)
     drb_eq(Foo)

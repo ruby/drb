@@ -366,6 +366,13 @@ class TestBug16634 < Test::Unit::TestCase
     assert_equal(42, @there.keyword_test2(b: 42))
     assert_equal({:a=>42, :b=>42}, @there.keyword_test3(a: 42, b: 42))
   end
+
+  def test_keyword_and_positional_hash
+    assert_equal([[], {}], @there.keyword_test4)
+    assert_equal([[1], {:a=>1}], @there.keyword_test4(1, a: 1))
+    assert_equal([[{:a=>1}], {}], @there.keyword_test4({:a=>1}))
+    assert_equal([[{:a=>1}], {:b=>2}], @there.keyword_test4({:a=>1}, b: 2))
+  end
 end
 
 end
