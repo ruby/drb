@@ -366,6 +366,31 @@ class TestBug16634 < Test::Unit::TestCase
     assert_equal(42, @there.keyword_test2(b: 42))
     assert_equal({:a=>42, :b=>42}, @there.keyword_test3(a: 42, b: 42))
   end
+
+  def test_keyword_and_positional_hash
+    assert_equal([[], {}], @there.keyword_test4)
+    assert_equal([[1], {:a=>1}], @there.keyword_test4(1, a: 1))
+    assert_equal([[{:a=>1}], {}], @there.keyword_test4({:a=>1}))
+    assert_equal([[{:a=>1}], {:b=>2}], @there.keyword_test4({:a=>1}, b: 2))
+  end
+
+  def send_raw_message(msg_id, args)
+    DRb::DRbConn.open(@there.__drburi) do |conn|
+      conn.send_message(@there, msg_id, args, nil)
+    end
+  end
+
+  def test_keywords_marker_on_the_wire
+    kw = DRb::DRbKeywords.new({:a=>1})
+    assert_equal([true, [[1], {:a=>1}]], send_raw_message(:keyword_test4, [1, kw]))
+    assert_equal([true, 1], send_raw_message(:keyword_test1, [kw]))
+  end
+
+  def test_ruby2_keywords_hash_from_an_older_client
+    omit("Hash.ruby2_keywords_hash is removed") unless Hash.respond_to?(:ruby2_keywords_hash)
+    flagged = Hash.ruby2_keywords_hash({:a=>1})
+    assert_equal([true, [[1], {:a=>1}]], send_raw_message(:keyword_test4, [1, flagged]))
+  end
 end
 
 end

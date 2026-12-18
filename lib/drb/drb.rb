@@ -566,6 +566,27 @@ module DRb
     end
   end
 
+  # Class wrapping the keyword arguments of a remote method call.
+  #
+  # DRbObject sends the keywords of a call as its last argument, wrapped
+  # in a DRbKeywords, and DRbServer passes them on to the method as
+  # keywords.
+
+  class DRbKeywords
+
+    # Creates a new DRbKeywords carrying the keyword arguments +hash+.
+
+    def initialize(hash)
+      @hash = hash
+    end
+
+    # The keyword arguments as a Hash.
+
+    def to_h
+      @hash
+    end
+  end
+
   # Handler for sending and receiving drb messages.
   #
   # This takes care of the low-level marshalling and unmarshalling
@@ -1154,13 +1175,14 @@ module DRb
     end
 
     # Routes method calls to the referenced remote object.
-    ruby2_keywords def method_missing(msg_id, *a, &b)
+    def method_missing(msg_id, *a, **kw, &b)
       if DRb.here?(@uri)
         obj = DRb.to_obj(@ref)
         DRb.current_server.check_insecure_method(obj, msg_id)
-        return obj.__send__(msg_id, *a, &b)
+        return obj.__send__(msg_id, *a, **kw, &b)
       end
 
+      a << DRbKeywords.new(kw) unless kw.empty?
       succ, result = self.class.with_friend(@uri) do
         DRbConn.open(@uri) do |conn|
           conn.send_message(self, msg_id, a, b)
@@ -1682,8 +1704,24 @@ module DRb
         obj, msg, argv, block = @client.recv_request
         @obj = obj
         @msg_id = msg.intern
+        @kw = keywords(argv)
         @argv = argv
         @block = block
+      end
+
+      # Takes the keyword arguments off the end of +argv+.
+      #
+      # A client of drb 2.3 or older sends them as a Hash flagged by
+      # ruby2_keywords.
+      def keywords(argv)
+        last = argv.last
+        if DRbKeywords === last
+          argv.pop.to_h
+        elsif Hash === last && Hash.respond_to?(:ruby2_keywords_hash?) && Hash.ruby2_keywords_hash?(last)
+          argv.pop
+        else
+          {}
+        end
       end
 
       def check_insecure_method
@@ -1703,7 +1741,7 @@ module DRb
       end
 
       def perform_with_block
-        @obj.__send__(@msg_id, *@argv) do |*x|
+        @obj.__send__(@msg_id, *@argv, **@kw) do |*x|
           jump_error = nil
           begin
             block_value = block_yield(x)
@@ -1731,7 +1769,7 @@ module DRb
           end
           ary.collect(&@obj)[0]
         else
-          @obj.__send__(@msg_id, *@argv)
+          @obj.__send__(@msg_id, *@argv, **@kw)
         end
       end
 
