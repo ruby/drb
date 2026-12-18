@@ -160,6 +160,10 @@ class DRbEx
     opt
   end
 
+  def keyword_test4(*args, **opt)
+    [args, opt]
+  end
+
   private
   def call_private_method
     true
