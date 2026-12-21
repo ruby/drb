@@ -391,6 +391,14 @@ class TestBug16634 < Test::Unit::TestCase
     flagged = Hash.ruby2_keywords_hash({:a=>1})
     assert_equal([true, [[1], {:a=>1}]], send_raw_message(:keyword_test4, [1, flagged]))
   end
+
+  def test_keyword_not_marshalable
+    assert_equal(42, @there.keyword_test_callback(callback: lambda {|x| x + 1}))
+  end
+
+  def test_keyword_undumped
+    assert_equal(42, @there.keyword_test_undumped(value: Onecky.new(42)))
+  end
 end
 
 end

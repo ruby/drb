@@ -614,7 +614,11 @@ module DRb
       begin
         str = Marshal::dump(obj)
       rescue
-        str = Marshal::dump(make_proxy(obj, error))
+        if obj.is_a?(DRbKeywords)
+          str = Marshal::dump(make_keywords_proxy(obj))
+        else
+          str = Marshal::dump(make_proxy(obj, error))
+        end
       end
       [str.size].pack('N') + str
     end
@@ -686,6 +690,18 @@ module DRb
     end
 
     private
+    # Proxies only the values that can't be marshalled so that they're
+    # still keyword arguments.
+    def make_keywords_proxy(keywords) # :nodoc:
+      hash = keywords.to_h.transform_values do |value|
+        Marshal.dump(value)
+        value
+      rescue
+        make_proxy(value)
+      end
+      DRbKeywords.new(hash)
+    end
+
     def make_proxy(obj, error=false) # :nodoc:
       if error
         DRbRemoteError.new(obj)
