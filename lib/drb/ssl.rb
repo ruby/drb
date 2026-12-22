@@ -18,16 +18,23 @@ module DRb
   # config option.  If the :SSLContext config option is specified, it's
   # used as-is and the other :SSL* config options are ignored.  This is
   # useful to use features that aren't covered by the :SSL* config
-  # options.  If you want to use SSL with post-quantum cryptography (PQC)
-  # support, we recommend the :SSLContext option.  See the OpenSSL module
-  # documentation for how to configure the OpenSSL::SSL::SSLContext object
-  # for PQC.
+  # options such as multiple certificates and key exchange groups:
   #
   #   require 'drb/ssl'
   #   ctx = OpenSSL::SSL::SSLContext.new
   #   ctx.add_certificate(cert, key)
   #   ctx.groups = "X25519MLKEM768:X25519"
   #   DRb.start_service('drbssl://localhost:0', front, SSLContext: ctx)
+  #
+  # You can use SSL with post-quantum cryptography (PQC) support with
+  # both of the :SSL* config options and the :SSLContext config option.
+  # If both sides use OpenSSL 3.5 or later, a hybrid PQC key exchange such
+  # as X25519MLKEM768 is used by default.  You can use a PQC certificate
+  # such as ML-DSA by the :SSLCertificate and :SSLPrivateKey config
+  # options.  If you want to use multiple certificates such as ML-DSA and
+  # RSA or specify key exchange groups, use the :SSLContext config
+  # option.  See the OpenSSL module documentation for how to configure the
+  # OpenSSL::SSL::SSLContext object for PQC.
   class DRbSSLSocket < DRbTCPSocket
 
     # BasicSSLConfig uses the given OpenSSL::SSL::SSLContext as-is for
