@@ -1174,7 +1174,6 @@ module DRb
     end
 
     undef :to_s
-    undef :to_a if respond_to?(:to_a)
 
     # Routes respond_to? to the referenced remote object.
     def respond_to?(msg_id, priv=false)
