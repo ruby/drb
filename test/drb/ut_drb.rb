@@ -41,6 +41,12 @@ class DRbEx
     end
   end
 
+  class UndumpableResult
+    def _dump(_level)
+      raise SystemStackError, "stack level too deep"
+    end
+  end
+
   def initialize
     @xary2_hash = nil
     @hash = nil
@@ -89,6 +95,10 @@ class DRbEx
 
   def remote_unmarshalable_error
     raise UnmarshalableError, "unmarshalable"
+  end
+
+  def undumpable_result
+    UndumpableResult.new
   end
 
   def test_yield
