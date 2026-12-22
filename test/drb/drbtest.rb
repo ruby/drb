@@ -309,17 +309,13 @@ module DRbCore
     end
   end
 
-  def test_11_remote_no_method_error
-    assert_raise(DRb::DRbRemoteError) do
-      @there.remote_no_method_error
+  def test_11_remote_unmarshalable_error
+    error = assert_raise(DRb::DRbRemoteError) do
+      @there.remote_unmarshalable_error
     end
-    begin
-      @there.remote_no_method_error
-    rescue
-      error = $!
-      assert_match(/^undefined method .*\(NoMethodError\)/, error.message)
-      assert_equal('NoMethodError', error.reason)
-    end
+    assert_equal(["unmarshalable (DRbTests::DRbEx::UnmarshalableError)",
+                  "DRbTests::DRbEx::UnmarshalableError"],
+                 [error.message, error.reason])
   end
 end
 

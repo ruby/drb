@@ -34,6 +34,13 @@ class DRbEx
 
   class UError < RuntimeError; end
 
+  class UnmarshalableError < RuntimeError
+    def initialize(message)
+      super
+      @proc = proc {}
+    end
+  end
+
   def initialize
     @xary2_hash = nil
     @hash = nil
@@ -80,8 +87,8 @@ class DRbEx
     raise UError
   end
 
-  def remote_no_method_error
-    invoke_no_method(self)
+  def remote_unmarshalable_error
+    raise UnmarshalableError, "unmarshalable"
   end
 
   def test_yield
