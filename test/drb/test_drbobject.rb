@@ -111,6 +111,12 @@ class TestDRbObject < Test::Unit::TestCase
   def setup
     DRb.start_service
   end
+
+  def test_to_obj_missing_nil_id
+    assert_raise(RangeError) do
+      DRb.to_obj(nil.__id__)
+    end
+  end
 end
 
 class TestDRbObjectTimerIdConv < Test::Unit::TestCase
