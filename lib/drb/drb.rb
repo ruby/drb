@@ -362,9 +362,7 @@ module DRb
 
     def to_obj(ref)
       synchronize do
-        obj = @map[ref]
-        raise RangeError.new("invalid reference") unless obj.__id__ == ref
-        obj
+        @map[ref] || raise(RangeError, "invalid reference")
       end
     end
   end
