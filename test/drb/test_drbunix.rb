@@ -1,5 +1,6 @@
 # frozen_string_literal: false
 require_relative 'drbtest'
+require 'tmpdir'
 
 begin
   require 'drb/unix'
@@ -41,6 +42,28 @@ class TestDRbUNIXCore < Test::Unit::TestCase
   def test_bad_uri
     assert_raise(DRb::DRbBadURI) do
       DRb::DRbServer.new("badfile\n""drbunix:")
+    end
+  end
+end
+
+class TestDRbUNIXSocket < Test::Unit::TestCase
+  def test_open_server_failure
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "drb.sock")
+      assert_raise(TypeError) do
+        DRb::DRbUNIXSocket.open_server("drbunix:#{path}",
+                                       {UNIXFileMode: "invalid"})
+      end
+      assert_path_not_exist(path)
+    end
+  end
+
+  def test_close_removed_path
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "drb.sock")
+      server = DRb::DRbUNIXSocket.open_server("drbunix:#{path}", {})
+      File.unlink(path)
+      server.close
     end
   end
 end

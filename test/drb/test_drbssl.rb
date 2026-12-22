@@ -118,6 +118,34 @@ class TestDRbSSLContext < Test::Unit::TestCase
     end
   end
 
+  class RecordingConfig < DRb::DRbSSLSocket::BasicSSLConfig
+    attr_reader :tcp
+    def connect(tcp)
+      @tcp = tcp
+      super
+    end
+  end
+
+  def test_open_handshake_failure
+    ctx = OpenSSL::SSL::SSLContext.new
+    ctx.verify_mode = OpenSSL::SSL::VERIFY_PEER
+    config = RecordingConfig.new({}, ctx)
+    assert_raise(OpenSSL::SSL::SSLError) do
+      DRb::DRbSSLSocket.open(@server.uri, config)
+    end
+    assert_predicate(config.tcp, :closed?)
+  end
+
+  def test_open_server_setup_failure
+    port = TCPServer.open("127.0.0.1", 0) {|server| server.addr[1]}
+    assert_raise(OpenSSL::X509::NameError) do
+      DRb::DRbSSLSocket.open_server("drbssl://127.0.0.1:#{port}",
+                                    {SSLCertName: "invalid"})
+    end
+    # This fails with EADDRINUSE if the server socket is leaked.
+    TCPServer.open("127.0.0.1", port).close
+  end
+
   private
   def generate_certificate
     key = OpenSSL::PKey::RSA.new(2048)
