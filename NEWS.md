@@ -1,5 +1,69 @@
 # News
 
+## 2.3.1 - 2026-12-22
+
+### Improvements
+
+  * Changed to send keyword arguments as `DRb::DRbKeywords` instead
+    of a `Hash` flagged by `ruby2_keywords`. `ruby2_keywords` will be
+    removed in a future Ruby. This also fixes keyword arguments on
+    JRuby and TruffleRuby. A server accepts keyword arguments from a
+    client of drb 2.3.0 or older. But keyword arguments from a client
+    of drb 2.3.1 or later aren't accepted by a server of drb 2.3.0 or
+    older. You need to update both of a client and a server to use
+    keyword arguments.
+    * GH-70
+    * Patch by Akira Matsuda
+
+  * Dropped support for Ruby 2.7.
+    * GH-70
+    * Patch by Akira Matsuda
+
+  * docs: SSL: Described post-quantum cryptography (PQC) support.
+    * GH-67
+    * GH-75
+    * Patch by Jun Aruga
+
+  * sample: SSL: Changed `sample/drbssl_s.rb` to use `:SSLContext`
+    config option instead of generating an RSA key.
+    * GH-66
+    * Patch by Jun Aruga
+
+### Fixes
+
+  * Fixed a bug that keyword arguments are passed as a positional
+    argument when one of their values can't be marshalled.
+    * GH-71
+
+  * SSL, UNIX: Fixed a bug that a socket is leaked and a UNIX socket
+    file is left when setting up a connection fails.
+    * GH-58
+    * Patch by Oskar Eichler
+
+  * UNIX: Fixed a bug that `DRb::DRbUNIXSocket#close` raises
+    `Errno::ENOENT` when the UNIX socket file has been removed.
+    * GH-58
+    * Patch by Oskar Eichler
+
+  * Fixed a bug that `DRb::DRbIdConv#to_obj` returns `nil` instead of
+    raising `RangeError` for a crafted reference that equals
+    `nil.__id__`.
+    * GH-59
+    * GH-72
+    * Reported by Oskar Eichler
+
+  * `DRb::ExtServManager`: Fixed a bug that only one of the threads
+    waiting for an external service is woken up when the service is
+    registered. The other threads may wait forever.
+    * GH-60
+    * Patch by Oskar Eichler
+
+### Thanks
+
+  * Akira Matsuda
+  * Jun Aruga
+  * Oskar Eichler
+
 ## 2.3.0 - 2026-12-08
 
 ### Improvements
