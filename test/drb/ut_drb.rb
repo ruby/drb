@@ -164,6 +164,14 @@ class DRbEx
     [args, opt]
   end
 
+  def keyword_test_callback(callback:)
+    callback.call(41)
+  end
+
+  def keyword_test_undumped(value:)
+    value.to_i
+  end
+
   private
   def call_private_method
     true
