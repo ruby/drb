@@ -317,6 +317,13 @@ module DRbCore
                   "DRbTests::DRbEx::UnmarshalableError"],
                  [error.message, error.reason])
   end
+
+  def test_12_undumpable_result
+    assert_raise(DRb::DRbConnError) do
+      Timeout.timeout(10) { @there.undumpable_result }
+    end
+    assert_equal('hello', @there.hello)
+  end
 end
 
 module DRbAry

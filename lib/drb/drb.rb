@@ -1828,6 +1828,7 @@ module DRb
               client.send_reply(succ, result)
             end
           rescue Exception => e
+            succ = false
             error_print(e) if verbose
           ensure
             _last_invoke_method = invoke_method
