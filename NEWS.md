@@ -1,5 +1,21 @@
 # News
 
+## 2.3.2 - 2026-12-23
+
+### Fixes
+
+  * Fixed a bug that a client waits for a reply forever when
+    marshalling the reply on a server raises an exception that isn't
+    a `StandardError` such as `SystemStackError`. The connection is
+    closed and the client gets `DRb::DRbConnError` now.
+    * GH-69
+    * GH-78
+    * Patch by Tobias Vetter
+
+### Thanks
+
+  * Tobias Vetter
+
 ## 2.3.1 - 2026-12-22
 
 ### Improvements
