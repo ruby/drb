@@ -399,6 +399,22 @@ class TestBug16634 < Test::Unit::TestCase
   def test_keyword_undumped
     assert_equal(42, @there.keyword_test_undumped(value: Onecky.new(42)))
   end
+
+  def test_timeout_interruption_does_not_hang_pool
+    require 'timeout'
+    4.times.map do
+      Thread.new do
+        50.times do
+          Timeout.timeout(rand * 0.002) { @there.to_s } rescue Timeout::Error
+        end
+      end
+    end.each(&:join)
+
+    result = nil
+    t = Thread.new { result = @there.to_s }
+    assert_not_nil(t.join(5), "DRb call hung after Timeout interruption")
+    assert_kind_of(String, result)
+  end
 end
 
 end

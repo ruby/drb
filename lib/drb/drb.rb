@@ -1313,49 +1313,55 @@ module DRb
   class DRbConn
     POOL_SIZE = 16  # :nodoc:
 
-    def self.make_pool
-      ThreadObject.new do |queue|
-        pool = []
-        while true
-          queue._execute do |message|
-            case(message[0])
-            when :take then
-              remote_uri = message[1]
-              conn = nil
-              new_pool = []
-              pool.each do |c|
-                if conn.nil? and c.uri == remote_uri
-                  conn = c if c.alive?
-                else
-                  new_pool.push c
-                end
-              end
-              pool = new_pool
-              conn
-            when :store then
-              conn = message[1]
-              pool.unshift(conn)
-              pool.pop.close while pool.size > POOL_SIZE
-              conn
-            else
-              nil
-            end
+    @pool_mutex = Mutex.new
+    @pool = []
+    @pool_pid = nil
+
+    def self.take(remote_uri) # :nodoc:
+      @pool_mutex.synchronize do
+        if @pool_pid != Process.pid
+          @pool = []
+          @pool_pid = Process.pid
+        end
+        conn = nil
+        new_pool = []
+        @pool.each do |c|
+          if conn.nil? && c.uri == remote_uri
+            conn = c if c.alive?
+          else
+            new_pool.push c
           end
         end
+        @pool = new_pool
+        conn
       end
     end
-    @pool_proxy = nil
+
+    def self.store(conn) # :nodoc:
+      @pool_mutex.synchronize do
+        if @pool_pid != Process.pid
+          @pool = []
+          @pool_pid = Process.pid
+        end
+        @pool.unshift(conn)
+        @pool.pop.close while @pool.size > POOL_SIZE
+        conn
+      end
+    end
 
     def self.stop_pool
-      @pool_proxy&.kill
-      @pool_proxy = nil
+      @pool_mutex.synchronize do
+        if @pool_pid == Process.pid
+          @pool.each(&:close)
+        end
+        @pool = []
+        @pool_pid = nil
+      end
     end
 
     def self.open(remote_uri)  # :nodoc:
       begin
-        @pool_proxy = make_pool unless @pool_proxy&.alive?
-
-        conn = @pool_proxy.take(remote_uri)
+        conn = take(remote_uri)
         conn = self.new(remote_uri) unless conn
         succ, result = yield(conn)
         return succ, result
@@ -1363,7 +1369,7 @@ module DRb
       ensure
         if conn
           if succ
-            @pool_proxy.store(conn)
+            store(conn)
           else
             conn.close
           end
