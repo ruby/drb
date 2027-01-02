@@ -1254,16 +1254,8 @@ module DRb
   end
 
   class ThreadObject
-    include MonitorMixin
-
     def initialize(&blk)
-      super()
-      @wait_ev = new_cond
-      @req_ev = new_cond
-      @res_ev = new_cond
-      @status = :wait
-      @req = nil
-      @res = nil
+      @queue = Thread::Queue.new
       @thread = Thread.new(self, &blk)
     end
 
@@ -1277,27 +1269,15 @@ module DRb
     end
 
     def method_missing(msg, *arg, &blk)
-      synchronize do
-        @wait_ev.wait_until { @status == :wait }
-        @req = [msg] + arg
-        @status = :req
-        @req_ev.broadcast
-        @res_ev.wait_until { @status == :res }
-        value = @res
-        @req = @res = nil
-        @status = :wait
-        @wait_ev.broadcast
-        return value
-      end
+      reply = Thread::Queue.new
+      @queue.push([[msg] + arg, reply])
+      reply.pop
     end
 
     def _execute()
-      synchronize do
-        @req_ev.wait_until { @status == :req }
-        @res = yield(@req)
-        @status = :res
-        @res_ev.signal
-      end
+      req, reply = @queue.pop
+      res = yield(req)
+      reply.push(res)
     end
   end
 
