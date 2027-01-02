@@ -352,6 +352,29 @@ class TestDRbTCP < Test::Unit::TestCase
   end
 end
 
+class TestThreadObject < Test::Unit::TestCase
+  def test_interrupted_call
+    gate = Thread::Queue.new
+    object = DRb::ThreadObject.new do |queue|
+      while true
+        queue._execute do |request|
+          gate.pop
+          request
+        end
+      end
+    end
+    thread = Thread.new {object.first}
+    Thread.pass until thread.stop?
+    thread.kill
+    thread.join
+    gate.push(true)
+    gate.push(true)
+    assert_equal([:second], Timeout.timeout(10) {object.second})
+  ensure
+    object&.kill
+  end
+end
+
 class TestBug16634 < Test::Unit::TestCase
   include DRbBase
 
